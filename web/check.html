@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102437">
+<title>ZIPPER · Frame rate check</title>
+<style>
+@font-face{font-family:Outfit;src:url(./assets/fonts/outfit-latin-wght-normal.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#0c1d2d;color:#fff9eb;font:500 17px/1.5 Outfit,sans-serif}
+main{width:min(840px,90vw);margin:clamp(30px,9vh,130px) auto}
+header,footer,aside{display:flex;align-items:center;gap:18px}
+header img{width:145px}
+header a{margin-left:auto;color:#b4e2ff;text-decoration:none;font-weight:650}
+h1{font-size:clamp(31px,6.5vw,48px);line-height:1.12;letter-spacing:-.03em;margin:35px 0 12px}
+p{max-width:63ch;color:#cbdae8;margin:0 0 1.3em}
+button{background:#ffcd36;color:#102437;border:0;border-radius:12px;min-height:50px;padding:9px 22px;cursor:pointer;font:inherit;font-weight:700}
+button:hover{filter:brightness(1.09)}
+:focus-visible{outline:3px solid #68ccec;outline-offset:4px}
+section{background:#182f43;border-radius:14px;overflow:hidden;margin:0 0 18px}
+table{border-spacing:0;width:100%;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:13px 15px;border-bottom:1px solid #ffffff12}
+th{font-size:13px;color:#bbcddd;font-weight:600}
+th:first-child,td:first-child{text-align:left;padding-left:20px}
+td:nth-child(2){color:#ffda73;font-weight:700}
+td:last-child,th:last-child{padding-right:20px}
+tr:last-child td{border-bottom:none}
+small{display:block;color:#a8c2d8;font-size:14px;font-weight:450;line-height:1.3}
+footer{flex-wrap:wrap;margin:23px 0}
+#save,#stop{background:#24435d;color:white}
+#guide{font-size:15px;color:#a9bfd1}
+#live{position:fixed;inset:0;background:#0c1d2d}
+iframe{width:100%;height:100%;border:0;pointer-events:none}
+aside{position:absolute;bottom:4%;left:50%;width:min(90vw,458px);transform:translateX(-50%);padding:15px 17px 18px;background:#0c2235f5;border-radius:16px;box-shadow:0 5px 30px #07141e52;overflow:hidden}
+aside span{flex:1}
+#stop{min-height:42px;font-size:15px}
+aside i{position:absolute;bottom:0;left:0;height:4px;background:#ffcd36;width:0}
+@media(max-width:660px){
+body{font-size:15px}header img{width:110px}
+td,th{padding:10px 6px;font-size:14px}th{font-size:11px}small{font-size:12px}
+td:first-child,th:first-child{padding-left:10px}td:last-child,th:last-child{padding-right:10px}
+footer{gap:10px}button{padding:9px 15px}
+}
+@media(max-width:470px){td:nth-child(4),th:nth-child(4){display:none}}
+@media(pointer:coarse){
+  #live{height:100dvh;touch-action:none;overscroll-behavior:none}
+  #stop,header a{min-height:48px}
+  header a{display:flex;align-items:center}
+  aside{bottom:max(4%,calc(env(safe-area-inset-bottom,0px) + 8px))}
+  button,header a{touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
+}
+</style>
+<main>
+  <header><img src="./assets/zipper.svg" alt="ZIPPER"><a href="./index.html">Play ZIPPER →</a></header>
+  <h1>Frame rate check</h1>
+  <p id="intro">Take a 46-second tour of the bridge at this browser’s graphics setting. Keep the tab visible and the window the same size for all four views.</p>
+  <section>
+    <table aria-label="Frame times by camera">
+      <thead><tr><th>View</th><th>Avg FPS</th><th>95th %<small>ms</small></th><th>Draws</th><th>3D size<small>final</small></th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+  </section>
+  <p id="guide">Each view warms up for 3.5 seconds, then records eight seconds of frames. At 60 fps, the time budget is 16.7 ms per frame. The 95th percentile shows the time that 95% of frames stayed within. Results stay on this device.</p>
+  <footer><button id="run">Start check</button><button id="save" hidden>Save results</button></footer>
+  <p id="note" role="status"></p>
+</main>
+<div id="live" hidden>
+  <aside><span><b id="name">Opening the bridge…</b><small id="status">Preparing the truck</small></span>
+    <button id="stop">Stop</button><i id="bar"></i>
+  </aside>
+</div>
+<script type="module">
+import {scenes,frameSample} from './js/frame-sample.js'
+const $=id=>document.getElementById(id)
+const size=({width,height})=>width+' × '+height
+let child=null,request=0,data=null
+let layout=new URLSearchParams(location.search).get('touch')
+$('run').addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'&&layout!=='0')layout='1'
+})
+function rows(){
+  $('results').innerHTML=scenes.map(([title,cam,weather,label])=>
+    '<tr><td>'+title+'<small>'+label+'</small></td><td>–</td><td>–</td><td>–</td><td>–</td></tr>'
+  ).join('')
+}
+function end(text){
+  if(!child)return
+  cancelAnimationFrame(request)
+  child.remove()
+  child=null
+  $('live').hidden=true
+  $('note').textContent=text
+  $('run').textContent='Run again'
+  $('run').focus({preventScroll:true})
+}
+function begin(){
+  if(child)return
+  rows()
+  $('note').textContent=''
+  $('save').hidden=true
+  $('bar').style.width='0'
+  $('name').textContent='Opening the bridge…'
+  $('status').textContent='Preparing the truck'
+  $('live').hidden=false
+  child=document.createElement('iframe')
+  child.title='ZIPPER camera tour'
+  child.tabIndex=-1
+  child.src='./index.html'+(['1','0'].includes(layout)?'?touch='+layout:'')
+  $('live').prepend(child)
+  $('stop').focus({preventScroll:true})
+  data={viewport:{width:innerWidth,height:innerHeight},pixelRatio:devicePixelRatio,views:[]}
+  let sample=null,index=-1,game,view,last,sceneSize,previousSize,book=performance.now()
+  function advance(){
+    index++
+    if(index===scenes.length){
+      $('save').hidden=false
+      const reduced=data.views.some(v=>v.resolutions.length>1)
+      const slow=data.views.some(v=>v.frames<30)
+      const note=slow?' Some views had too few frames for a stable estimate.':reduced?' Automatic scaling adjusted the 3D size during a sample.':''
+      end(size(data.viewport)+' window · '+data.quality+' graphics.'+note)
+      return
+    }
+    const [title,cam,weather,label]=scenes[index]
+    $('name').textContent=(index+1)+' / '+scenes.length+'   ·   '+title+'   ·   '+label
+    game.__mode='zen'
+    game.__setWeather(weather)
+    game.__setCam(cam)
+    sample=frameSample()
+    last=game.__frameTime
+    book=performance.now()
+    $('status').textContent='Warming up'
+  }
+  function tick(){
+    if(!child)return
+    if(innerWidth!==data.viewport.width||innerHeight!==data.viewport.height||devicePixelRatio!==data.pixelRatio)
+      return end('The window changed size. Start again at the new size.')
+    if(performance.now()-book>120000)return end('The renderer stopped responding. Reload the page and try again.')
+    if(!sample){
+      game=child.contentWindow
+      const cover=game.document.getElementById('load')
+      if(cover?.hasAttribute('data-error'))return end(game.document.getElementById('load-label').textContent)
+      if(cover?.hidden&&Number.isFinite(game.__frameTime)){
+        view=game.document.getElementById('view')
+        if(game.document.documentElement.hasAttribute('data-touch')){
+          data.quality='Phone'
+          data.canvas={width:view.width,height:view.height}
+          sceneSize=game.document.getElementById('quality-size')
+        }else data.quality=game.document.getElementById('quality').selectedOptions[0].textContent
+        advance()
+      }
+    }else if(game.__frameTime>last){
+      const ms=last=game.__frameTime
+      book=performance.now()
+      // WebKit keeps a stable output buffer. Measure the internal scene
+      // target, which can shrink or grow independently between shots.
+      if(sceneSize&&sceneSize.textContent!==previousSize){
+        previousSize=sceneSize.textContent
+        const [width,height]=previousSize.split(' × ').map(Number)
+        if(width>0&&height>0)view={width,height}
+      }
+      const result=sample.read(ms,view,game.__calls,game.__tris)
+      if(result){
+        const [title,cam,weather]=scenes[index]
+        data.views.push({cam,weather,...result})
+        const row=$('results').rows[index]
+        const values=[result.fps.toFixed(1),result.p95Ms.toFixed(1),result.medianDraws,size(result.resolutions.at(-1))]
+        values.forEach((value,i)=>row.cells[i+1].textContent=value)
+        advance()
+      }else{
+        const label=sample.phase==='warming'?'Warming up':'Measuring · '+size(view)
+        if($('status').textContent!==label)$('status').textContent=label
+        $('bar').style.width=100*(index+sample.fraction)/scenes.length+'%'
+      }
+    }
+    if(child)request=requestAnimationFrame(tick)
+  }
+  request=requestAnimationFrame(tick)
+}
+$('stop').onclick=()=>end('Check stopped.')
+addEventListener('keydown',e=>{if(e.code==='Escape')end('Check stopped.')})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)end('The tab was hidden. Start again to get consistent timing.')})
+$('run').onclick=begin
+$('save').onclick=()=>{
+  if(data?.views.length!==scenes.length)return
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  a.download='ZIPPER-frames.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+rows()
+</script>
+</html>

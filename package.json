@@ -1,0 +1,10 @@
+{
+  "name": "road-zipper",
+  "private": true,
+  "description": "Road Zipper: a browser game about the machine that moves the Golden Gate Bridge median. Serve web/ directly; no build step needed.",
+  "license": "MIT",
+  "scripts": {
+    "start": "npx serve web",
+    "build": "bun scripts/build.ts"
+  }
+}

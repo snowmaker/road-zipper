@@ -1,0 +1,28 @@
+<svg viewBox="0 0 640 188" fill="none" xmlns="http://www.w3.org/2000/svg">
+ <title>ZIPPER</title>
+ <defs>
+  <linearGradient id="yellow" x1="0" x2="0" y1="0" y2="148" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#ffe576"/><stop offset=".35" stop-color="#ffda43"/><stop offset="1" stop-color="#ffbc23"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" x2="0" y1="0" y2="148" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#fff7bf"/><stop offset=".7" stop-color="#ffdd56"/><stop offset="1" stop-color="#e99118"/>
+  </linearGradient>
+  <path id="letters" fill-rule="evenodd" d="
+   M8 0H104Q109 0 109 5V29L53 111H106V146H1V116L56 35H3V5Q3 0 8 0Z
+   M119 0H160V146H119Z
+   M172 0H233Q275 0 275 44V62Q275 103 232 103H213V146H172Z
+   M213 34V69H224Q235 69 235 56V46Q235 34 224 34Z
+   M284 0H345Q387 0 387 44V62Q387 103 344 103H325V146H284Z
+   M325 34V69H336Q347 69 347 56V46Q347 34 336 34Z
+   M396 0H480V34H436V55H476V88H436V112H481V146H396Z
+   M492 0H549Q594 0 594 43V54Q594 80 576 91L600 146H556L537 98H532V146H492Z
+   M532 34V66H543Q554 66 554 54V46Q554 34 543 34Z"/>
+ </defs>
+ <g stroke-linejoin="round" stroke-linecap="round">
+  <use href="#letters" transform="translate(41 27) skewX(-11.5)" fill="#122133" stroke="#122133" stroke-width="18"/>
+  <use href="#letters" transform="translate(41 13) skewX(-11.5)" fill="#122133" stroke="#122133" stroke-width="17"/>
+  <use href="#letters" transform="translate(41 22) skewX(-11.5)" fill="#cb611d" stroke="#cb611d" stroke-width="4"/>
+  <use href="#letters" transform="translate(41 18) skewX(-11.5)" fill="#ec8b19" stroke="#ec8b19" stroke-width="4"/>
+  <use href="#letters" transform="translate(41 12) skewX(-11.5)" fill="url(#yellow)" stroke="url(#edge)" stroke-width="3.3"/>
+ </g>
+</svg>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102437">
+  <title>ZIPPER • Golden Gate Bridge</title>
+  <link rel="preload" as="image" href="./assets/opening.webp" media="(pointer: coarse)">
+  <link rel="preload" as="image" href="./assets/cumulus.png" media="not (pointer: coarse)" crossorigin>
+  <link rel="preload" as="image" href="./assets/cumulus-phone.webp" media="(pointer: coarse)" crossorigin>
+  <link rel="preload" as="image" href="./assets/truck-contact.png" crossorigin>
+  <link rel="preload" as="font" href="./assets/fonts/outfit-latin-wght-normal.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./phone.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23ffc535'/%3E%3Cpath fill='%23102437' d='M15 12h37l-2 10-21 20h18l-2 10H8l2-10 22-20H13z'/%3E%3C/svg%3E">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+  <link rel="modulepreload" href="./js/main.js">
+</head>
+<body>
+  <main id="game" aria-label="ZIPPER driving simulator">
+    <canvas id="view" tabindex="-1" aria-label="Road Zipper driving view"></canvas>
+    <img id="driver-faces" src="./assets/drivers.webp" alt="" hidden>
+    <div id="shade"></div>
+    <section id="start">
+      <div class="eyebrow"><span data-icon="bridge"></span>Golden Gate Bridge</div>
+      <h1><img src="./assets/zipper.svg" alt="ZIPPER"></h1>
+      <p>3,517 blocks. One extra lane.<br>Keep the morning rush moving.</p>
+      <button id="shift" class="main choice"><span data-icon="wheel"></span><b>Play game</b><small>3 min</small><span data-icon="arrow"></span></button>
+      <button id="zen" class="main choice"><span data-icon="zen"></span><b>Zen drive</b><small>No timer</small><span data-icon="arrow"></span></button>
+    </section>
+    <nav aria-label="Drive settings">
+      <button class="tool" id="weather" aria-expanded="false" aria-controls="sky-menu" aria-label="Weather">Sunny day</button>
+      <div id="sky-menu" hidden></div>
+      <button class="tool round" id="sound" aria-label="Sound settings" aria-controls="mixer" aria-expanded="false" title="Sound settings (M to mute)" data-icon="sound"></button>
+      <section id="mixer" hidden aria-label="Sound settings">
+        <div><b>Sound</b><button id="mute" aria-pressed="false">Mute all</button></div>
+        <label><span>Effects</span><output for="effects"></output><input type="range" id="effects" min="0" max="100" step="1"></label>
+        <label><span>Music</span><output for="music"></output><input type="range" id="music" min="0" max="100" step="1"></label>
+        <div id="playlist" role="group" aria-label="Music">
+          <button data-track="lofi" aria-pressed="true">Lo-fi</button>
+          <button data-track="off" aria-pressed="false">Off</button>
+        </div>
+        <span class="song"><span data-icon="music"></span><span id="song-name">Marin by Eight</span></span>
+      </section>
+      <button class="tool round" id="how" aria-label="How to play" title="How to play" data-icon="help"></button>
+      <button class="tool round" id="title-driver" aria-label="Driver" aria-haspopup="dialog" aria-controls="driver-picker"></button>
+      <button class="tool round" id="best" title="Best shifts" aria-label="Best shifts" data-icon="trophy" hidden></button>
+      <button id="again" class="tool" hidden><span data-icon="reset"></span>Replay tutorial</button>
+      <button class="tool round" id="main-menu" aria-label="Main menu" title="Main menu" data-icon="home" hidden></button>
+      <button class="tool round" id="pause" aria-label="Pause" title="Pause (Esc)" data-icon="pause" hidden></button>
+    </nav>
+    <dialog id="manual" aria-labelledby="manual-title">
+      <button id="close-guide" class="round" autofocus aria-label="Close driving guide" data-icon="close"></button>
+      <h2 id="manual-title">How to drive</h2>
+      <div class="handbook">
+        <div class="lesson">
+          <div id="schematic"></div>
+          <p>Hold the blue line. The truck moves the wall one lane right. Every wiggle stays in the wall.</p>
+          <p><strong>Shift</strong> · Release at <b>7 mph</b> to cruise. Brake to cool the hinges. Steer against the wind.</p>
+          <p>Earn +1 per block every 50 clean blocks, up to +5. A clipped mirror costs 500 points.</p>
+          <p><strong>Dispatch</strong> · Slow for joints, honk at gulls, hold center for convoys and match radio speeds. Earn 300 points each.</p>
+          <p><strong>Weather</strong> · Rain pays ×1.25. Fog pays ×1.5 and delays the wall gauge.</p>
+          <p><strong>Zen</strong> · Use autopilot or drive freely. No score or strain limit.</p>
+        </div>
+        <div class="keys" id="keyboard-map">
+          <span>Throttle · Brake</span><b><kbd class="arrow-key" aria-label="Up arrow">↑</kbd><kbd class="arrow-key" aria-label="Down arrow">↓</kbd></b>
+          <span>Steer left · Right</span><b><kbd class="arrow-key" aria-label="Left arrow">←</kbd><kbd class="arrow-key" aria-label="Right arrow">→</kbd></b>
+          <span class="alt-keys">You can also drive with WASD.</span>
+          <span>Change view</span><b><kbd>C</kbd></b>
+          <span>Beacons · Wave</span><b><kbd>B</kbd><kbd>V</kbd></b>
+          <span>Honk · Foghorn</span><b><kbd>H</kbd><kbd>F</kbd></b>
+          <span>Spook the gulls</span><b><kbd>G</kbd></b>
+          <span>Mute sound</span><b><kbd>M</kbd></b>
+          <span>Autopilot · Speed · Route</span><b><kbd>R</kbd><kbd>Z</kbd><kbd>L</kbd></b>
+          <span>Photo · Cinematic in Zen</span><b><kbd>P</kbd><kbd>T</kbd></b>
+          <span>Pause · Hide display</span><b><kbd>Esc</kbd><kbd>U</kbd></b>
+        </div>
+        <div class="keys" id="controller-map">
+          <span>Steer</span><b><kbd>Left stick</kbd></b>
+          <span>Throttle · Brake</span><b><kbd>RT</kbd><kbd>LT</kbd></b>
+          <span>Previous · Next camera</span><b><kbd>LB</kbd><kbd>RB</kbd></b>
+          <span>Honk · Wave</span><b><kbd>A</kbd><kbd>B</kbd></b>
+          <span>Beacons</span><b><kbd>Y</kbd></b>
+          <span>Foghorn · Gulls</span><b><kbd>↑</kbd><kbd>↓</kbd></b>
+          <span>Autopilot in Zen</span><b><kbd>X</kbd></b>
+          <span>Bridge · Bay tour</span><b><kbd>LS</kbd></b>
+          <span>Photo · Film in Zen</span><b><kbd>RS</kbd><kbd>View</kbd></b>
+          <span>Pause</span><b><kbd>Menu</kbd></b>
+        </div>
+        <div class="keys" id="touch-map">
+          <span>Throttle · Brake</span><b><kbd>↑</kbd><kbd>↓</kbd></b>
+          <span>Steer left · Right</span><b><kbd>←</kbd><kbd>→</kbd></b>
+          <span>Change camera</span><b data-icon="camera"></b>
+          <span>Pause · Main menu</span><b><span data-icon="pause"></span><span data-icon="home"></span></b>
+        </div>
+      </div>
+      <div class="manual-actions"><button id="demo">Replay tutorial</button><button class="main" id="got-it">Got it</button></div>
+    </dialog>
+    <section id="hud" hidden></section>
+    <div class="plate" id="cinema-hint" role="status" hidden><span data-icon="film"></span>Cinematic
+      <span class="mode-key"><kbd>←</kbd><kbd>→</kbd> Shots <kbd>P</kbd> Photo <kbd>Esc</kbd> Return</span>
+      <span class="mode-pad"><kbd>LB</kbd><kbd>RB</kbd> Shots <kbd>RS</kbd> Photo <kbd>B</kbd> Return</span>
+      <span class="mode-touch">Tap to return</span>
+    </div>
+    <section id="review" aria-label="Wall inspection" hidden></section>
+    <section id="studio" aria-label="Photo mode" hidden></section>
+    <div id="notice" role="status" hidden></div>
+    <dialog id="panel" aria-labelledby="caption">
+      <div class="crumb"><span data-icon="bridge"></span> Golden Gate Bridge</div>
+      <div class="pause-heading">
+        <h2 id="caption"></h2>
+        <button id="pause-driver" aria-haspopup="dialog" aria-controls="driver-picker">Driver</button>
+      </div>
+      <p id="stats"></p>
+      <label id="graphics" for="quality">
+        <span>Graphics<small id="quality-size"></small></span>
+        <select id="quality" aria-label="Rendering quality">
+          <option value="auto">Automatic</option>
+          <option value="high">High detail</option>
+          <option value="fast">Performance</option>
+        </select>
+      </label>
+      <label id="feedback" hidden>Controller vibration <input type="checkbox" id="rumble" checked></label>
+      <button id="resume" autofocus class="main">Resume<span data-icon="arrow"></span></button>
+      <button id="restart">Restart</button><button id="learn">How to drive</button><button id="replay-tutorial">Replay tutorial</button><button id="exit">Main menu</button>
+    </dialog>
+    <dialog id="driver-picker" aria-labelledby="driver-label">
+      <header>
+        <h2 id="driver-label">Driver</h2>
+        <span id="driver-hint" role="status" hidden>Finish a shift to unlock</span>
+        <button class="main" id="driver-done">Done</button>
+      </header>
+      <div id="driver-options" role="group" aria-label="Drivers"></div>
+    </dialog>
+    <div id="wrap" hidden>
+      <div id="configuration" class="plate" hidden>
+        <div id="direction"><span class="outbound"></span><span class="inbound"></span></div>
+        <span id="lane-caption">3 southbound · 3 northbound</span>
+      </div>
+    </div>
+    <dialog id="report" aria-labelledby="report-title">
+      <section id="record"></section>
+      <details id="top-shifts"><summary>Best shifts on this device</summary><ol id="ranking" class="scores"></ol></details>
+      <footer><button id="retry" class="main" autofocus>Next shift</button><button id="home">Main menu</button></footer>
+    </dialog>
+    <dialog id="leaders" aria-labelledby="leaders-title">
+      <div class="crumb"><span data-icon="trophy"></span> This device</div>
+      <h2 id="leaders-title">Best shifts</h2>
+      <p id="history-help" hidden>Choose a shift to inspect its wall or save the report.</p>
+      <ol id="past" class="scores"></ol>
+      <button class="main" id="back">Back</button>
+    </dialog>
+    <div id="load" role="status">
+      <img alt="ZIPPER" src="./assets/zipper.svg">
+      <svg viewBox="0 0 300 50" aria-hidden="true">
+        <path d="M3 40Q50 39 93 6q57 53 114 0 51 33 90 34" fill="none" stroke="#e47744" stroke-width="2"/>
+        <path d="M89 7h8v39h-8zm114 0h8v39h-8z" fill="#fd7742"/>
+        <path d="M5 40H295" fill="none" stroke="#517083" stroke-width="4" stroke-linecap="round"/>
+        <path id="loading-lane" d="M5 40H295" fill="none" stroke="#ffe07b" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1"/>
+        <g id="loader-truck">
+          <path d="M3 40v-7l2-4h25l2 4v7Z" fill="#ffc841"/>
+          <path d="M6 31h2v4H5zm23 0h-2v4h3z" fill="#324155"/>
+          <circle cx="10" cy="40" r="2.3" fill="#192a39"/><circle cx="25" cy="40" r="2.3" fill="#192a39"/>
+        </g>
+      </svg>
+      <small id="load-label">Opening the bridge…</small>
+      <div id="load-progress" role="progressbar" aria-label="Loading the bridge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <button id="reload" class="main" hidden>Try again</button>
+      <noscript>Turn on JavaScript to run ZIPPER.</noscript>
+    </div>
+  </main>
+  <script type="module" src="./js/boot.js"></script>
+</body>
+</html>
